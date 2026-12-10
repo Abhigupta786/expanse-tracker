@@ -3,9 +3,9 @@ let allNames = [];
 let selectedNames = [];
 let allGroups = [];
 let groupDatawithID = [];
-const token = localStorage.getItem('token');
 // const baseurl = "https://36935491-85e6-4715-a703-3b12004bc48a-00-377x9dhd5g2rw.worf.replit.dev"
-const baseurl = "https://expanse-tracker-api-a7b4.onrender.com"
+// const baseurl = "https://expanse-tracker-api-a7b4.onrender.com"
+
 const currentUser = getUsernameFromToken(token);
 
 function getUsernameFromToken(token) {
@@ -23,7 +23,7 @@ function getUsernameFromToken(token) {
 
 async function fetchAllNames(token) {
     try {
-        const res = await fetch(baseurl+'/names', {
+        const res = await fetch(baseurl + '/api/v1/users/fetchAllNames', {
             method: 'GET',
             headers: {
                 'Authorization': token,
@@ -31,8 +31,12 @@ async function fetchAllNames(token) {
             }
         });
 
+        if (!res.ok) {
+            throw new Error(`Failed to fetch names: ${res.status} ${res.statusText}`);
+        }
+
         const names = await res.json();
-        return names;
+        return Array.isArray(names.data.names) ? names : [];
     } catch (err) {
         console.error('Failed to fetch names:', err);
         return []; // Return empty array on failure
@@ -45,11 +49,12 @@ function setupSuggestionInput({ inputId, boxId, dataList, onSelect }) {
     const input = document.getElementById(inputId);
     const suggestionBox = document.getElementById(boxId);
 
-    input.addEventListener('input', () => {
+    if (!input || !suggestionBox) return;
 
+    const handleInput = () => {
         const query = input.value.trim().toLowerCase();
         const filtered = dataList.filter(item =>
-            item.name.toLowerCase().includes(query)
+            item && item.name && item.name.toLowerCase().includes(query)
         );
 
         if (filtered.length === 0) {
@@ -74,13 +79,17 @@ function setupSuggestionInput({ inputId, boxId, dataList, onSelect }) {
         });
 
         suggestionBox.style.display = 'block';
-    });
+    };
 
-    document.addEventListener('click', (e) => {
+    input.addEventListener('input', handleInput);
+
+    const handleClickOutside = (e) => {
         if (!input.contains(e.target) && !suggestionBox.contains(e.target)) {
             suggestionBox.style.display = 'none';
         }
-    });
+    };
+
+    document.addEventListener('click', handleClickOutside);
 }
 
 
@@ -134,6 +143,99 @@ document.addEventListener("DOMContentLoaded", function () {
         modal.show();
     });
 
+    // ===== My Invitations (received by current user) =====
+    const myInvitationsBtn = document.getElementById('myInvitationsBtn');
+    if (myInvitationsBtn) {
+        myInvitationsBtn.addEventListener('click', () => showMyInvitations());
+    }
+
+    async function fetchMyInvitations() {
+        const res = await fetch(`${baseurl}/api/v1/groups/invitations/my-invitations`, {
+            headers: { 'Authorization': token }
+        });
+        const result = await res.json();
+        if (!res.ok || !result.success) {
+            throw new Error(result.message || result.error || 'Failed to load invitations');
+        }
+        return result.data?.invitations || [];
+    }
+
+    async function refreshInvitationsBadge() {
+        const badge = document.getElementById('myInvitationsBadge');
+        if (!badge) return;
+        try {
+            const invitations = await fetchMyInvitations();
+            if (invitations.length > 0) {
+                badge.textContent = invitations.length;
+                badge.style.display = '';
+            } else {
+                badge.style.display = 'none';
+            }
+        } catch (e) {
+            console.error('Failed to refresh invitations badge:', e);
+        }
+    }
+
+    async function showMyInvitations() {
+        let invitations = [];
+        try {
+            invitations = await fetchMyInvitations();
+        } catch (e) {
+            Swal.fire('Error', e.message || 'Could not load invitations.', 'error');
+            return;
+        }
+
+        if (invitations.length === 0) {
+            Swal.fire({
+                icon: 'info',
+                title: 'No Invitations',
+                text: 'You have no pending group invitations right now.'
+            });
+            return;
+        }
+
+        const htmlContent = invitations.map(inv => `
+            <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                <div class="text-start">
+                    <strong>${inv.group_name || 'Group'}</strong><br>
+                    <small class="text-muted">Invited by ${inv.inviter_username || inv.group_owner || 'owner'}</small>
+                </div>
+                <div>
+                    <button class="btn btn-success btn-sm me-1 accept-mine"
+                            data-id="${inv.invite_id}" data-group="${inv.group_id || ''}">Accept</button>
+                    <button class="btn btn-danger btn-sm reject-mine"
+                            data-id="${inv.invite_id}" data-group="${inv.group_id || ''}">Reject</button>
+                </div>
+            </div>
+        `).join('');
+
+        Swal.fire({
+            title: 'My Invitations',
+            html: htmlContent,
+            showConfirmButton: false,
+            width: 520,
+            showCloseButton: true,
+            didOpen: () => {
+                document.querySelectorAll('.accept-mine').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        await respondToInvitation(btn.dataset.id, 'accept');
+                        Swal.close();
+                        refreshInvitationsBadge();
+                        fetchAndRenderGroups();
+                    });
+                });
+                document.querySelectorAll('.reject-mine').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        await respondToInvitation(btn.dataset.id, 'reject');
+                        Swal.close();
+                        refreshInvitationsBadge();
+                        fetchAndRenderGroups();
+                    });
+                });
+            }
+        });
+    }
+
     function addMemberBadge(name) {
         const initials = name.slice(0, 2).toUpperCase();
         const icon = document.createElement('div');
@@ -152,43 +254,96 @@ document.addEventListener("DOMContentLoaded", function () {
     const input = document.getElementById('memberInput');
     const suggestionBox = document.getElementById('suggestionBox');
 
-    input.addEventListener('input', () => {
-        const query = input.value.trim().toLowerCase();
+    if (!input || !suggestionBox) return;
+
+    let searchTimeout;
+
+    const handleMemberInput = () => {
+        const query = input.value.trim();
         suggestionBox.innerHTML = '';
+
         if (!query) {
+            clearTimeout(searchTimeout);
             suggestionBox.style.display = 'none';
             return;
         }
 
-        const filtered = allNames.filter(name => name.username.toLowerCase().includes(query) && !selectedNames.includes(name.username));
-        if (filtered.length === 0) {
-            suggestionBox.innerHTML = `<div class="text-danger p-2">No users found</div>`;
-            suggestionBox.style.display = 'block';
-            return;
-        }
+        clearTimeout(searchTimeout);
 
+        searchTimeout = setTimeout(async () => {
+            try {
+                const response = await fetch(
+                    `${baseurl}/api/v1/users/search?q=${encodeURIComponent(query)}`,
+                    {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': token
+                        }
+                    }
+                );
 
-        filtered.forEach(name => {
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(
+                        errorData.message ||
+                        errorData.error ||
+                        `Request failed with status ${response.status}`
+                    );
+                }
 
-            const item = document.createElement('button');
-            item.className = 'list-group-item list-group-item-action';
-            item.textContent = name.username;
-            item.type = 'button';
-            item.addEventListener('click', () => {
-                input.value = name.username;
-                suggestionBox.innerHTML = '';
-                suggestionBox.style.display = 'none';
-            });
-            suggestionBox.appendChild(item);
-        });
+                const result = await response.json();
+                const users = result.data?.users || [];
 
-        suggestionBox.style.display = 'block';
-    });
+                const filtered = users.filter(user =>
+                    user.username &&
+                    !selectedNames.includes(user.username)
+                );
+
+                if (filtered.length === 0) {
+                    suggestionBox.innerHTML =
+                        `<div class="text-danger p-2">No users found</div>`;
+                    suggestionBox.style.display = 'block';
+                    return;
+                }
+
+                filtered.forEach(user => {
+                    const item = document.createElement('button');
+                    item.className = 'list-group-item list-group-item-action';
+                    item.textContent = user.username;
+                    item.type = 'button';
+
+                    item.addEventListener('click', () => {
+                        input.value = user.username;
+                        suggestionBox.innerHTML = '';
+                        suggestionBox.style.display = 'none';
+                    });
+
+                    suggestionBox.appendChild(item);
+                });
+
+                suggestionBox.style.display = 'block';
+
+            } catch (error) {
+                console.error('Error searching users:', error);
+
+                suggestionBox.textContent = '';
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'text-danger p-2';
+                errorMessage.textContent = error.message || 'Failed to search users';
+
+                suggestionBox.appendChild(errorMessage);
+                suggestionBox.style.display = 'block';
+            }
+        }, 500);
+    };
+
+    input.addEventListener('input', handleMemberInput);
 
     document.getElementById('addMemberBtn').addEventListener('click', () => {
 
         const name = input.value.trim();
-        if (name && !selectedNames.includes(name) && allNames.some(user => user.username === name)) {
+        if (name && !selectedNames.includes(name)) {
             addMemberBadge(name);
             selectedNames.push(name);
             updateHiddenInput();
@@ -235,12 +390,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const groupData = {
-            groupName: groupName,
+            name: groupName,
             members: selectedNames
         };
 
         try {
-            const response = await fetch(baseurl+'/create-group', {
+            const response = await fetch(baseurl + '/api/v1/groups/', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -283,14 +438,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById('joinGroupModal').addEventListener('shown.bs.modal', async () => {
         const token = localStorage.getItem('token');
-        const res = await fetch(baseurl + '/group-names', {
+        const res = await fetch(baseurl + '/api/v1/groups/available', {
             headers: { 'Authorization': token }
         });
 
         allGroups = await res.json();
-        groupDatawithID = allGroups.map(g => ({
-            id: g.groupId,
-            name: g.groupName
+        groupDatawithID = allGroups.data.groups.map(g => ({
+            id: g.id,
+            name: g.name
         }));
 
         setupSuggestionInput({
@@ -321,13 +476,15 @@ document.addEventListener("DOMContentLoaded", function () {
         const token = localStorage.getItem('token');
 
         try {
-            const res = await fetch(baseurl + '/join-group', {
+            const res = await fetch(baseurl + `/api/v1/groups/${selectedGroup.id}/join-requests`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'Authorization': token
                 },
-                body: JSON.stringify({ groupName: selectedGroup.name })
+                body: JSON.stringify({
+                    user: currentUser,
+                })
             });
 
             const result = await res.json();
@@ -380,12 +537,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function fetchAndRenderGroups() {
 
-        const res = await fetch(`${baseurl}/my-groups`, {
+        const res = await fetch(`${baseurl}/api/v1/groups/`, {
             headers: { 'Authorization': token }
         });
 
         const data = await res.json();
-        const groups = data.map(assignRandomIconAndClass);
+        const groups = data.data.groups.map(assignRandomIconAndClass);
         renderGroupCards(groups);
     }
 
@@ -401,10 +558,10 @@ document.addEventListener("DOMContentLoaded", function () {
             const displayedMembers = membersStr.length > 30 ? membersStr.slice(0, 30) + '...' : membersStr;
 
             // Badge HTML if invitations exist
-            const badgeHTML = group.groupOwner===currentUser && group.invitations && group.invitations.length > 0 ? `
+            const badgeHTML = group.owner === currentUser && group.pendingInvitations && group.pendingInvitations > 0 ? `
             <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" 
                   style="font-size: 0.7rem; transform: translate(-50%, 50%);">
-                ${group.invitations.length}
+                ${group.pendingInvitations}
             </span>` : '';
 
             card.innerHTML = `
@@ -413,7 +570,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     <i class="${group.icon}" style="font-size: 4rem;color:black;"></i>
                     ${badgeHTML}
                 </div>
-                <h5 class="mt-2">${group.groupName}</h5>
+                <h5 class="mt-2">${group.name}</h5>
                 <p>Involved: ${displayedMembers}</p>
                 <button class="btn btn-outline-dark btn-sm" data-group-id="${group.id}">View Details</button>
             </div>
@@ -425,23 +582,35 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
+
+
     function openGroupModal(group) {
         currentGroup = group;
-        document.getElementById('groupDetailsModalLabel').textContent = group.groupName;
+
+        document.getElementById('groupDetailsModalLabel').textContent = group.name;
         renderPills(group.members);
 
-        if (group.groupOwner === currentUser) {
-            showInvitations(group.invitations || []);
+        const container = document.getElementById('invitationButtonContainer');
+        if (container) {
+            container.innerHTML = '';
         }
 
-        new bootstrap.Modal(document.getElementById('groupDetailsModal')).show();
+        if (group.owner === currentUser) {
+            const groupId = group.id || group._id;
+            fetchPendingInvitations(groupId);
+        }
+
+        bootstrap.Modal
+            .getOrCreateInstance(document.getElementById('groupDetailsModal'))
+            .show();
     }
+
     let newGpMem = [];
     document.getElementById('groupDetailsModal').addEventListener('hidden.bs.modal', () => {
         // Remove the invitation button
         const invBtn = document.getElementById('invitationBtn');
         if (invBtn) invBtn.remove();
-        newGpMem=[];
+        newGpMem = [];
         // Optionally clear other dynamic content like member pills or input fields if needed
         document.getElementById('memberPills').innerHTML = '';
         document.getElementById('newMemberEmail').value = '';
@@ -480,16 +649,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (confirm.isConfirmed) {
                 try {
-                    const res = await fetch(`${baseurl}/remove-member`, {
-                        method: 'POST',
+                    const res = await fetch(`${baseurl}/api/v1/groups/${currentGroup.id}/members/${encodeURIComponent(name)}`, {
+                        method: 'DELETE',
                         headers: {
                             'Authorization': token,
                             'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            groupName: currentGroup.groupName,  // Make sure this is set correctly
-                            memberName: name
-                        })
+                        }
                     });
 
                     const result = await res.json();
@@ -570,7 +735,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    
+
     document.getElementById('addMemberBtn2').addEventListener('click', () => {
         const input = document.getElementById('newMemberEmail');
         const name = input.value.trim();
@@ -592,16 +757,49 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
 
+    async function fetchPendingInvitations(groupId) {
+        try {
+            const response = await fetch(
+                `${baseurl}/api/v1/groups/${groupId}/invitations/pending`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': token,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
 
-    function showInvitations(invitations) {
+            const result = await response.json();
 
+            if (!response.ok || !result.success) {
+                console.error('Failed to fetch invitations:', result.message);
+                showInvitations([], groupId);
+                return;
+            }
+
+            // API returns: { data: { invitations: [] } }
+            const invitations = result.data?.invitations || [];
+
+            showInvitations(invitations, groupId);
+
+        } catch (error) {
+            console.error('Error fetching invitations:', error);
+            showInvitations([], groupId);
+        }
+    }
+
+
+
+    function showInvitations(invitations, groupId) {
         const existingBtn = document.getElementById('invitationBtn');
-        if (existingBtn) existingBtn.remove(); // Remove previous button if any
+        if (existingBtn) existingBtn.remove();
 
         const btn = document.createElement('button');
         btn.id = 'invitationBtn';
         btn.className = 'btn btn-info position-relative mb-3';
         btn.type = 'button';
+
         btn.innerHTML = `
         Invitations
         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
@@ -610,15 +808,14 @@ document.addEventListener("DOMContentLoaded", function () {
     `;
 
         btn.addEventListener('click', () => {
-
-            const htmlContent = invitations.length
+            // Owner view: these are invitations sent BY the owner (waiting for the invitee to respond)
+            const htmlContent = invitations.length > 0
                 ? invitations.map(inv => `
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span>${inv.inv_name}</span>
-                    <div>
-                        <button class="btn btn-success btn-sm me-2 approve-inv" data-id="${inv.inv_id}">Approve</button>
-                        <button class="btn btn-danger btn-sm reject-inv" data-id="${inv.inv_id}">Reject</button>
-                    </div>
+                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                    <span>${inv.invitee_username || inv.inv_name || inv.username || 'Invitation'}</span>
+                    <span class="badge ${inv.status === 'pending' ? 'bg-warning text-dark' : 'bg-secondary'}">
+                        ${inv.status || 'pending'}
+                    </span>
                 </div>
             `).join('')
                 : '<p class="text-muted">No invitations at the moment.</p>';
@@ -626,43 +823,30 @@ document.addEventListener("DOMContentLoaded", function () {
             Swal.fire({
                 title: 'Group Invitations',
                 html: htmlContent,
-                showConfirmButton: false,
-                width: 500,
-                didOpen: () => {
-                    document.querySelectorAll('.approve-inv').forEach(button => {
-                        button.addEventListener('click', async () => {
-                            await respondToInvitation(button.dataset.id, 'approve');
-                            Swal.close();
-                            fetchAndRenderGroups(); // Refresh groups after action
-                        });
-                    });
-                    document.querySelectorAll('.reject-inv').forEach(button => {
-                        button.addEventListener('click', async () => {
-                            await respondToInvitation(button.dataset.id, 'reject');
-                            Swal.close();
-                            fetchAndRenderGroups(); // Refresh groups after action
-                        });
-                    });
-                }
+                showConfirmButton: true,
+                confirmButtonText: 'Close',
+                width: 500
             });
         });
 
-        // Append the button inside the group details modal or wherever appropriate
-        document.getElementById('invitationButtonContainer').appendChild(btn);
-
+        const container = document.getElementById('invitationButtonContainer');
+        if (container) {
+            container.appendChild(btn);
+        }
     }
+
 
     async function respondToInvitation(inviteId, action) {
         const token = localStorage.getItem('token');
 
         try {
-            const res = await fetch(`${baseurl}/group-invitation/${inviteId}`, {
+            // POST /api/v1/groups/invitations/<invite_id>/accept or reject
+            const res = await fetch(`${baseurl}/api/v1/groups/invitations/${inviteId}/${action}`, {
                 method: 'POST',
                 headers: {
                     'Authorization': token,
                     'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ action }) // 'approve' or 'reject'
+                }
             });
 
             const result = await res.json();
@@ -677,7 +861,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     icon: 'success',
                     confirmButtonText: 'OK'
                 });
-                location.reload(); // Reload after user clicks OK
+                location.reload();
             }
         } catch (err) {
             console.error(err);
@@ -708,13 +892,16 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const res = await fetch(`${baseurl}/update-group`, {
+        const res = await fetch(`${baseurl}/api/v1/groups/${currentGroup.id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': token
             },
-            body: JSON.stringify({ groupName, members: newGpMem })
+            body: JSON.stringify({
+                name: groupName,
+                members: newgroupMember
+            })
         });
 
         if (res.ok) {
@@ -743,7 +930,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById('groupDetailsModal').addEventListener('show.bs.modal', async () => {
 
         allNames = await fetchAllNames(token);
-        if (currentGroup.groupOwner === currentUser) {
+        if (currentGroup.owner === currentUser) {
             setupSuggestionInput2({
                 inputId: 'newMemberEmail',
                 boxId: 'memberSuggestionBox',
@@ -760,8 +947,10 @@ document.addEventListener("DOMContentLoaded", function () {
             document.getElementById('newMemberEmail').style.display = 'block'; // or 'inline'/'flex' as per layout
             document.getElementById('groupdetailSubmit').style.display = 'inline-block';
             document.getElementById('addMemberBtn2').style.display = 'block';
+            document.querySelectorAll('.groupDetailOwner')[0].style.display = '';
 
         } else {
+            document.querySelectorAll('.groupDetailOwner')[0].style.display = 'none';
             document.getElementById('newMemberEmail').style.display = 'none';
             document.getElementById('groupdetailSubmit').style.display = 'none';
             document.getElementById('addMemberBtn2').style.display = 'none';
@@ -774,14 +963,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById('addExpenseModal').addEventListener('shown.bs.modal', async () => {
         const token = localStorage.getItem('token');
-        const res = await fetch(baseurl + '/my-groups', {
+        const res = await fetch(baseurl + '/api/v1/groups/', {
             headers: { 'Authorization': token }
         });
 
         const allGroups = await res.json();
-        const groupData = allGroups.map(g => ({
-            id: g.groupId,
-            name: g.groupName
+        const groupData = allGroups.data.groups.map(g => ({
+            id: g.id,
+            name: g.name
         }));
 
         setupSuggestionInput({
@@ -818,7 +1007,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return Swal.fire('Error', 'Please select a valid group from suggestions.', 'warning');
         }
 
-        const res = await fetch(baseurl + '/add-expense', {
+        const res = await fetch(baseurl + '/api/v1/expenses/', {
             method: 'POST',
             headers: {
                 'Authorization': token,
@@ -827,7 +1016,8 @@ document.addEventListener("DOMContentLoaded", function () {
             body: JSON.stringify({
                 title,
                 amount,
-                groupname: selectedExpenseGroup.name
+                groupName: selectedExpenseGroup.name,
+                paidBy: currentUser
             })
         });
 
@@ -843,6 +1033,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     fetchAndRenderGroups();
+    refreshInvitationsBadge();
 
 
 

@@ -1,9 +1,6 @@
-
-
-
 function mapExpensesToFormat(apiExpenses, currentUser) {
-    return apiExpenses.map(exp => {
-        const userShareObj = exp.share?.find(s => s.member === currentUser);
+    return apiExpenses.data.expenses.map(exp => {
+        const userShareObj = exp.shares?.find(s => s.member === currentUser);
         return {
             description: exp.title || "Untitled",
             amount: Number(exp.amount),
@@ -19,7 +16,7 @@ function mapExpensesToFormat(apiExpenses, currentUser) {
 async function fetchMyExpenses() {
 
     try {
-        const res = await fetch(`${baseurl}/my-expenses`, {
+        const res = await fetch(`${baseurl}/api/v1/expenses/my-expenses`, {
             method: 'GET',
             headers: {
                 'Authorization': token

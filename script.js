@@ -96,11 +96,11 @@ if (token) {
 
     });
     $(document).ready(function () {
+        // Initialize currentUser from localStorage or default
+        let currentUser = localStorage.getItem('username') || 'User';
 
         let currentStartDate;
         let currentEndDate;
-
-
 
 
         const indianHolidays = new Set(['01/26/2024', '03/25/2024', '08/15/2024', '10/02/2024', '10/31/2024']);
@@ -109,8 +109,6 @@ if (token) {
 
             return "#f9f9f9";
         }
-
-
 
 
 
@@ -142,7 +140,7 @@ if (token) {
 
 
         async function setupDateRangePicker() {
-            let expense1 = await fetchMyExpenses();
+            let expense1 = await fetchMyExpenses() || [];
 
             const start = moment().subtract(29, 'days'), end = moment();
             currentStartDate = start;
@@ -166,20 +164,20 @@ if (token) {
                 linkedCalendars: true,
                 autoApply: true,
                 isInvalidDate: date => date.day() === 0 || indianHolidays.has(date.format('DD/MM/YYYY'))
-            }, (start, end) => {
+            }, async (start, end) => {
                 debugger;
                 currentStartDate = start;
                 currentEndDate = end;
                 $('#daterange').val(`${start.format('DD/MM/YYYY')} - ${end.format('DD/MM/YYYY')}`);
 
-                loadExpenses(expense1, currentStartDate, currentEndDate);
+                await loadExpenses(expense1, currentStartDate, currentEndDate);
                 //updateTotalExpenseBox(expenses1, currentStartDate, currentEndDate)
 
             });
 
             $('#daterange').val(`${start.format('DD/MM/YYYY')} - ${end.format('DD/MM/YYYY')}`);
 
-            loadExpenses(expense1, start, end);
+            await loadExpenses(expense1, start, end);
             // updateTotalExpenseBox(expenses1, start, end);
         }
         // const micon = "bi-cash-coin";
@@ -192,16 +190,31 @@ if (token) {
         //     { name: 'Project Team', people: ['Akhil', 'Jasmine', 'Sam'], icon: micon, cardClass: 'card-project' }
         // ];
         function mapExpensesToFormat(apiExpenses, currentUser) {
-            return apiExpenses.map(exp => {
-                const userShareObj = exp.share?.find(s => s.member === currentUser);
+            const expensesList = Array.isArray(apiExpenses)
+                ? apiExpenses
+                : apiExpenses?.data?.expenses || [];
+
+            return expensesList.map(exp => {
+                const shares = Array.isArray(exp.shares) ? exp.shares : [];
+                const userShareObj = shares.find(
+                    s => s.member === currentUser
+                );
+
                 return {
-                    description: exp.title || "Untitled",
-                    amount: Number(exp.amount),
-                    payer: exp.paidBy,
-                    share: userShareObj ? Number(userShareObj.amount) : 0, // current user's share
-                    allShares: exp.share || [], // include the full share array
-                    date: new Date(exp.date).toISOString().split('T')[0], // formatted to "YYYY-MM-DD"
-                    group: exp.groupName
+                    id: exp.id,
+                    title: exp.title || exp.description || "Untitled",
+                    description: exp.description || exp.title || "Untitled",
+                    amount: Number(exp.amount || 0),
+                    paidBy: exp.paidBy || "N/A",
+                    payer: exp.paidBy || "N/A",
+                    share: userShareObj ? Number(userShareObj.amount) : 0,
+                    shares: shares,
+                    allShares: shares,
+                    date: exp.date && !isNaN(new Date(exp.date).getTime())
+                        ? new Date(exp.date).toISOString().split('T')[0]
+                        : '',
+                    groupName: exp.groupName || "N/A",
+                    group: exp.groupName || "N/A"
                 };
             });
         }
@@ -211,10 +224,10 @@ if (token) {
         /* ========================================= */
 
         /** Renders one page of expenses plus pager */
-        function loadExpenses(expensesData, start, end, page = 1) {
+        async function loadExpenses(expensesData, start, end, page = 1) {
 
             /* ----- FILTER THE FULL LIST ----- */
-            const filtered = expensesData.filter(e => {
+            const filtered = expensesData.data.expenses.filter(e => {
                 const d = moment(e.date);
                 return d.isSameOrAfter(start, 'day') && d.isSameOrBefore(end, 'day');
             });
@@ -234,25 +247,25 @@ if (token) {
 
             /* ----- (RE)WIRE DETAILS BUTTONS ----- */
             $(".view-details-btn").off("click").on("click", function () {
-                showExpenseDetails(expensesData[this.dataset.index]);  // still points to source array
+                showExpenseDetails(expensesData.data.expenses[this.dataset.index]);  // still points to source array
             });
 
             /* ----- BUILD & WIRE PAGER ----- */
-            renderPager(totalPages, page, (targetPage) =>
-                loadExpenses(expensesData, start, end, targetPage));
+            renderPager(totalPages, page, async (targetPage) =>
+                await loadExpenses(expensesData, start, end, targetPage));
         }
 
         /* ---------- helpers (all local to this feature) ---------- */
 
         function calcTotals(list) {
             let totalPaid = 0, totalShare = 0, totalReceive = 0;
-            debugger;
+
             list.forEach(e => {
                 if (e.paidBy === currentUser) {
                     totalPaid += e.amount;
-                    e.share.forEach(s => { if (s.member !== currentUser) totalReceive += +s.amount; });
+                    e.shares.forEach(s => { if (s.member !== currentUser) totalReceive += +s.amount; });
                 } else {
-                    e.share.forEach(s => { if (s.member === currentUser) totalShare += +s.amount; });
+                    e.shares.forEach(s => { if (s.member === currentUser) totalShare += +s.amount; });
                 }
             });
             return { totalPaid, totalShare, totalReceive };
@@ -260,7 +273,7 @@ if (token) {
 
         function updateTotalBoxes({ totalPaid, totalShare, totalReceive }) {
             $("#totalExpenseBox").text(`💸 Total Expense:  ₹${totalPaid}`);
-            $("#totalshareBox").text(`💸 Total Payables:  ₹${totalShare}`);
+            $("#totalshareBox").text(`💸 Total Payables: ₹${Number(totalShare).toFixed(2)}`);
             $("#totalreceiveBox").text(`💰 You Receive: ₹${totalReceive}`);
         }
 
@@ -272,11 +285,10 @@ if (token) {
                 style="background:#f9f9f9;transition:all .3s;">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                 <h5 class="fw-bold mb-1">₹${amount}</h5>
-                <small class="text-muted">${moment(date).format("DD MMM YYYY")}</small>
+                <small class="text-muted">${moment(date).format("DD MMM YYYY")}</small>
                 </div>
                 <div>${title || description}</div>
                 <p class="text-secondary mb-2">
-                <strong>Amount:</strong><br>
                 <strong>Paid by:</strong> ${paidBy || payer}<br>
                 <strong>Group:</strong> ${groupName || group}
                 </p>
@@ -319,13 +331,12 @@ if (token) {
         }
 
         /* === call the loader wherever appropriate === */
-        // loadExpenses(allExpenses, startDate, endDate);   // page defaults to 1
-
+        // loadExpenses(allExpenses, startDate, endDate);   // page defaults to 1
 
 
         async function fetchMyExpenses() {
             try {
-                const res = await fetch(`${baseurl}/my-expenses`, {
+                const res = await fetch(`${baseurl}/api/v1/expenses/my-expenses`, {
                     method: 'GET',
                     headers: {
                         'Authorization': token
@@ -352,6 +363,7 @@ if (token) {
             }
         }
 
+
         function showExpenseDetails(expense) {
             const {
                 title,
@@ -359,32 +371,31 @@ if (token) {
                 amount,
                 date,
                 paidBy,
-                payer,
                 groupName,
-                group,
-                share
+                shares
             } = expense;
 
-            const groupLabel = group || groupName || 'N/A';
-            const paidLabel = paidBy || payer || 'N/A';
-            const titleLabel = title || description;
-
-            const shareList = Array.isArray(share)
-                ? share.map(s => `<li>${s.member} owes ₹${s.amount}</li>`).join('')
-                : `<li>Your share: ₹${share}</li>`;
+            const shareList = Array.isArray(shares) && shares.length > 0
+                ? shares.map(s =>
+                    `<li>${s.member} owes ₹${Number(s.amount).toFixed(2)}</li>`
+                ).join('')
+                : '<li>No share details available</li>';
 
             Swal.fire({
-                title: `<p><strong>Amount:</strong> ₹${amount}</p>`,
+                title: title || description || 'Expense Details',
                 html: `
-            <div class="text-start">
-                <p>${titleLabel}</p>
-                <p><strong>Paid By:</strong> ${paidLabel}</p>
-                <p><strong>Group:</strong> ${groupLabel}</p>
-                <p><strong>Date:</strong> ${moment(date).format("DD MMM YYYY")}</p>
-                <p><strong>Shares:</strong></p>
-                <ul>${shareList}</ul>
-            </div>
-        `,
+                    <div class="text-start">
+                        <p><strong>Amount:</strong> ₹${Number(amount).toFixed(2)}</p>
+                        <p><strong>Paid By:</strong> ${paidBy || 'N/A'}</p>
+                        <p><strong>Group:</strong> ${groupName || 'N/A'}</p>
+                        <p><strong>Date:</strong> ${date && moment(date).isValid()
+                        ? moment(date).format('DD MMM YYYY')
+                        : 'N/A'
+                    }</p>
+                        <p><strong>Shares:</strong></p>
+                        <ul>${shareList}</ul>
+                    </div>
+                `,
                 confirmButtonText: 'Close',
                 width: 500,
                 showCloseButton: true
@@ -395,16 +406,16 @@ if (token) {
 
         /* ---------- CONFIG ---------- */
         const ITEMS_PER_PAGE = 10;       // tweak this to show more/less cards
-        let currentPage = 1;        // tracks the page we’re on
+        let currentPage = 1;        // tracks the page we're on
         /* ---------------------------- */
 
         async function loadVerticalExpenses(startDate = null, endDate = null, page = 1) {
             currentPage = page;               // record the requested page
-            const expenses = await fetchMyExpenses();   // ① fetch all
+            const expenses = await fetchMyExpenses();   // 1 fetch all
 
             /* ---------- FILTER ---------- */
             const selectedGroup = $("#groupFilterInput").val();          // single group name
-            const filtered = expenses.filter(exp => {
+            const filtered = expenses.data.expenses.filter(exp => {
                 const raw = new Date(exp.date).toISOString().split('T')[0];
                 const expDate = moment(raw, "YYYY-MM-DD");
 
@@ -434,7 +445,7 @@ if (token) {
                 <div class="d-flex justify-content-between align-items-start mb-3">
                   <h5 class="mb-0 text-primary">₹${exp.amount}</h5>
                   <div class="text-muted small fw-medium">
-                    ${moment(exp.date).format("DD MMM YYYY")}
+                    ${moment(exp.date).format("DD MMM YYYY")}
                   </div>
                 </div>
                 <div class="flex-grow-1 text-muted" style="font-size:.95rem;">
@@ -444,7 +455,7 @@ if (token) {
                   <div class="d-flex flex-column small fw-medium text-dark" style="min-width:120px;">
                     <div><strong>Paid by:</strong> ${exp.payer || exp.paidBy}</div>
                     <div><strong>Your Share:</strong>
-                      ₹${exp.share?.find?.(s => s.member === currentUser)?.amount || exp.share || 'N/A'}
+                      ₹${exp.shares?.find?.(s => s.member === currentUser)?.amount || exp.shares || 'N/A'}
                     </div>
                     <div><strong>Group:</strong> ${exp.group || exp.groupName}</div>
                   </div>
@@ -563,14 +574,14 @@ if (token) {
 
             $('#expenseDateFilter').val(`${start.format('DD/MM/YYYY')} - ${end.format('DD/MM/YYYY')}`);
             await loadVerticalExpenses(start, end);
-            const res = await fetch(baseurl + '/group-names', {
+            const res = await fetch(baseurl + '/api/v1/groups/', {
                 headers: { 'Authorization': token }
             });
 
             allGroups = await res.json();
-            groupDatawithID = allGroups.map(g => ({
-                id: g.groupId,
-                name: g.groupName
+            groupDatawithID = allGroups.data.groups.map(g => ({
+                id: g.id,
+                name: g.name
             }));
             console.table(groupDatawithID);
             setupSuggestionInput({
@@ -604,7 +615,7 @@ if (token) {
             });
 
             try {
-                const response = await fetch(baseurl + `/my-payables?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
+                const response = await fetch(baseurl + `/api/v1/my-payables?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
                     headers: {
                         'Authorization': token
                     }
@@ -641,7 +652,7 @@ if (token) {
             });
 
             try {
-                const response = await fetch(baseurl + `/my-receivings?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
+                const response = await fetch(baseurl + `/api/v1/my-receivings?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
                     headers: {
                         'Authorization': token
                     }
@@ -670,7 +681,7 @@ if (token) {
 
 
         // Function to generate the group cards
-        // 
+        //
         //     let currentGroup = null;
 
         //     function createGroupCards() {
@@ -731,12 +742,14 @@ if (token) {
         //         pill.className = 'badge bg-primary d-flex align-items-center gap-2 p-2';
         //         pill.innerHTML = `
         //     <span>${email}</span>
-        //     <button type="button" class="btn-close btn-close-white btn-sm" aria-label="Remove" title="Remove"></button>
+        //     <button type="button" class="btn-close btn-close-white btn-sm" aria-label="Remove" title="Remove">
+        //   </button>
         //   `;
 
         //         pill.querySelector('button').addEventListener('click', () => {
         //             Swal.fire({
         //                 icon: 'warning',
+        //                 title: 'Are you sure?',
         //                 title: 'Are you sure?',
         //                 text: `Remove ${email} from the group?`,
         //                 showCancelButton: true,
@@ -764,6 +777,9 @@ if (token) {
         //             currentGroup.people.push(email);
         //             emailInput.value = '';
         //         }
+        //         // else if (currentGroup.people.includes(email)) {
+        //         //     alert('Member already in group!');
+        //         // }
         //     });
 
         //     // Save group details
@@ -774,6 +790,7 @@ if (token) {
 
         //         Swal.fire({
         //             icon: 'success',
+        //             title: 'Saved!',
         //             title: 'Saved!',
         //             text: 'Group details have been updated.',
         //             showConfirmButton: false,
@@ -795,8 +812,9 @@ if (token) {
         const expenseSection = document.getElementById('expense-section');
 
         // Function to show a section and store the preference
-        function showSection(sectionName) {
 
+
+        function showSection(sectionName) {
             // Hide all sections
             homeSection.style.display = 'none';
             groupSection.style.display = 'none';
@@ -807,39 +825,57 @@ if (token) {
             groupsLink.classList.remove('active');
             expensesLink.classList.remove('active');
 
-            // Show selected section and mark active
-            if (sectionName === 'home') {
-                homeSection.style.display = 'block';
-                homeLink.classList.add('active');
+            if (sectionName === "home") {
+                homeSection.style.display = "block";
+                homeLink.classList.add("active");
+
                 debounce(async () => {
                     const loader = showLoading("Loading expenses...");
                     try {
+                        
                         await setupDateRangePicker();
+                    } catch (error) {
+                        console.error("Home loading error:", error);
                     } finally {
-                        bootstrap.Modal.getInstance(document.getElementById('loadingModal'))?.hide();
+                        const modalEl = document.getElementById("loadingModal");
+                        const loader = bootstrap.Modal.getOrCreateInstance(modalEl);
+
+                        if (loader._isTransitioning) {
+                            // Wait until the opening animation finishes, then close.
+                            modalEl.addEventListener("shown.bs.modal", function handleShown() {
+                                loader.hide();
+                            }, { once: true });
+                        } else {
+                            loader.hide();
+                        }
                     }
+
                 }, 100);
             } else if (sectionName === 'groups') {
                 groupSection.style.display = 'block';
                 groupsLink.classList.add('active');
-            } else if (sectionName === 'expenses') {
 
+            } else if (sectionName === 'expenses') {
                 expenseSection.style.display = 'block';
                 expensesLink.classList.add('active');
+
                 debounce(async () => {
-                    const loader = showLoading("Loading expenses...");
+                    showLoading("Loading expenses...");
                     try {
                         await setupExpenseDateRangePicker();
+                    } catch (error) {
+                        console.error("Failed to initialize expense date range picker:", error);
                     } finally {
-                        bootstrap.Modal.getInstance(document.getElementById('loadingModal'))?.hide();
+                        bootstrap.Modal
+                            .getInstance(document.getElementById('loadingModal'))
+                            ?.hide();
                     }
                 }, 100);
-                // only when expenses opened
             }
 
-            // Store preference
             localStorage.setItem('activeSection', sectionName);
         }
+
 
         // Link click handlers
         homeLink.addEventListener('click', function (e) {
@@ -872,7 +908,7 @@ if (token) {
         setGreeting(currentUser);
 
         // function getTotalSpent(expenses, startDate, endDate) {
-        //     
+        //
         //     const start = moment(startDate);
         //     const end = moment(endDate);
 
@@ -887,11 +923,10 @@ if (token) {
         //     return total;
         // }
         // function updateTotalExpenseBox(expenses, startDate, endDate) {
-        //     
+        //
         //     const total = getTotalSpent(expenses, startDate, endDate);
         //     document.getElementById("totalExpenseBox").textContent = `Total Expense: ₹${total}`;
         // }
-
 
 
     });

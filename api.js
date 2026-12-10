@@ -1,4 +1,6 @@
-
+// Define baseurl - adjust as needed for your environment
+const baseurl = "http://localhost:5000";
+const token = localStorage.getItem('token');
 function setupSuggestionInput({ inputId, boxId, dataList, onSelect }) {
   const input = document.getElementById(inputId);
   const suggestionBox = document.getElementById(boxId);
@@ -150,7 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const loadingModal = showLoading("Authenticating...");  // Show loading spinner
 
-      fetch(baseurl+'/login', {
+      fetch(baseurl+'/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, password })
@@ -159,8 +161,15 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(data => {
           hideLoading(loadingModal);  // Hide spinner
 
-          if (data.token) {
-            localStorage.setItem('token', data.token);
+          if (data.data.access_token) {
+            localStorage.setItem('token', data.data.access_token);
+            // Extract and store username from token payload
+            try {
+                const payload = JSON.parse(atob(data.data.access_token.split('.')[1]));
+                localStorage.setItem('username', payload.username || payload.name || payload.email || 'User');
+            } catch (e) {
+                localStorage.setItem('username', 'User');
+            }
             location.reload();
           } else {
             alert(data.error || "Invalid Login!");
@@ -186,7 +195,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const loadingModal = showLoading("Creating user, hold on...");
 
-      fetch(baseurl+'/signup', {
+      fetch(baseurl+'/api/v1/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username, email, password })
@@ -195,8 +204,15 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(data => {
           hideLoading(loadingModal);
 
-          if (data.token) {
-            localStorage.setItem('token', data.token);
+          if (data.data.access_token) {
+            localStorage.setItem('token', data.data.access_token);
+            // Extract and store username from token payload
+            try {
+                const payload = JSON.parse(atob(data.data.access_token.split('.')[1]));
+                localStorage.setItem('username', payload.username || payload.name || payload.email || 'User');
+            } catch (e) {
+                localStorage.setItem('username', 'User');
+            }
             location.reload();
           } else {
             alert(data.error || "Signup failed!");
