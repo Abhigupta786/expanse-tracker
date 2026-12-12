@@ -698,33 +698,72 @@ document.addEventListener("DOMContentLoaded", function () {
 
         input.addEventListener('input', () => {
             const query = input.value.trim().toLowerCase();
-            const suggestions = dataList
-                .filter(item => item.name.toLowerCase().includes(query))
-                .slice(0, 5);
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const response = await fetch(
+                        `${baseurl}/api/v1/users/search?q=${encodeURIComponent(query)}`,
+                        {
+                            method: 'GET',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': token
+                            }
+                        }
+                    );
 
-            box.innerHTML = '';
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(
+                            errorData.message ||
+                            errorData.error ||
+                            `Request failed with status ${response.status}`
+                        );
+                    }
 
-            if (suggestions.length === 0) {
-                box.innerHTML = `<div class="text-danger p-2">No matches found</div>`;
-                box.style.display = 'block';
-                return;
-            }
+                    const result = await response.json();
+                    const users = result.data?.users || [];
 
-            suggestions.forEach(s => {
-                const div = document.createElement('div');
-                div.className = 'p-2 border-bottom suggestion-option';
-                div.style.cursor = 'pointer';
-                div.textContent = s.name;
-                div.addEventListener('click', () => {
-                    input.value = s.name;
+                    const filtered = users.filter(user =>
+                        user.username &&
+                        !selectedNames.includes(user.username)
+                    );
+
+                    if (filtered.length === 0) {
+                        box.innerHTML =
+                            `<div class="text-danger p-2">No users found</div>`;
+                        box.style.display = 'block';
+                        return;
+                    }
                     box.innerHTML = '';
-                    box.style.display = 'none';
-                    //if (typeof onSelect === 'function') onSelect(s);
-                });
-                box.appendChild(div);
-            });
+                    filtered.forEach(user => {
+                        const item = document.createElement('button');
+                        item.className = 'list-group-item list-group-item-action';
+                        item.textContent = user.username;
+                        item.type = 'button';
 
-            box.style.display = 'block';
+                        item.addEventListener('click', () => {
+                            input.value = user.username;
+                            suggestionBox.innerHTML = '';
+                            suggestionBox.style.display = 'none';
+                        });
+
+                        box.appendChild(item);
+                    });
+
+                    box.style.display = 'block';
+
+                } catch (error) {
+                    console.error('Error searching users:', error);
+
+                    box.textContent = '';
+                    const errorMessage = document.createElement('div');
+                    errorMessage.className = 'text-danger p-2';
+                    errorMessage.textContent = error.message || 'Failed to search users';
+
+                    box.appendChild(errorMessage);
+                    box.style.display = 'block';
+                }
+            }, 500);
         });
 
         // Hide suggestions when clicking outside
@@ -934,7 +973,7 @@ document.addEventListener("DOMContentLoaded", function () {
             setupSuggestionInput2({
                 inputId: 'newMemberEmail',
                 boxId: 'memberSuggestionBox',
-                dataList: allNames.map(u => ({ name: u.username })),
+                dataList: allNames,
                 onSelect: (user) => {
                     if (!currentGroup.members.some(m => m.name === user.name)) {
                         const pill = createMemberPill(user.name);

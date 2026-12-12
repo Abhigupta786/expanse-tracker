@@ -1,5 +1,5 @@
 // Define baseurl - adjust as needed for your environment
-const baseurl = "http://localhost:5000";
+const baseurl = "https://expensetrackerapi2-0.onrender.com";
 const token = localStorage.getItem('token');
 function setupSuggestionInput({ inputId, boxId, dataList, onSelect }) {
   const input = document.getElementById(inputId);
