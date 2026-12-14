@@ -604,29 +604,34 @@ if (token) {
 
         }
 
-        document.getElementById("totalshareBox").addEventListener("click", async () => {
-            // Show loading popup
-            Swal.fire({
-                title: 'Loading...',
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
+        // NOTE: /api/v1/my-payables and /api/v1/my-receivings do not exist on the API
+        // (404). Derive the breakdowns from the already-loaded my-expenses data,
+        // using the same logic (calcTotals) that produces the box totals.
+        function getFilteredExpenses() {
+            const all = (typeof expenses1 !== 'undefined' && expenses1?.data?.expenses) || [];
+            return all.filter(e => {
+                const d = moment(e.date);
+                return d.isSameOrAfter(currentStartDate, 'day') && d.isSameOrBefore(currentEndDate, 'day');
             });
+        }
+
+        document.getElementById("totalshareBox").addEventListener("click", async () => {
+            Swal.fire({ title: 'Loading...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
 
             try {
-                const response = await fetch(baseurl + `/api/v1/my-payables?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
-                    headers: {
-                        'Authorization': token
+                const data = [];
+                getFilteredExpenses().forEach(e => {
+                    if (e.paidBy !== currentUser) {
+                        (e.shares || []).forEach(s => {
+                            if (s.member === currentUser) data.push({ amount: Number(s.amount), paidTo: e.paidBy });
+                        });
                     }
                 });
 
-                if (!response.ok) throw new Error("Failed to fetch payables");
-
-                const data = await response.json();
-
                 const total = data.reduce((sum, item) => sum + Number(item.amount), 0);
-                const details = data.map(item => `₹${item.amount.toLocaleString()} → ${item.paidTo}`).join('<br>');
+                const details = data.length
+                    ? data.map(item => `₹${item.amount.toLocaleString()} → ${item.paidTo}`).join('<br>')
+                    : 'No payables in this date range.';
 
                 Swal.fire({
                     title: `Total Payables: ₹${total.toLocaleString()}`,
@@ -642,31 +647,25 @@ if (token) {
             }
         });
         document.getElementById("totalreceiveBox").addEventListener("click", async () => {
-            // Show loading popup
-            Swal.fire({
-                title: 'Loading...',
-                allowOutsideClick: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
-            });
+            Swal.fire({ title: 'Loading...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
 
             try {
-                const response = await fetch(baseurl + `/api/v1/my-receivings?startDate=${currentStartDate.format('DD/MM/YYYY')}&endDate=${currentEndDate.format('DD/MM/YYYY')}`, {
-                    headers: {
-                        'Authorization': token
+                const data = [];
+                getFilteredExpenses().forEach(e => {
+                    if (e.paidBy === currentUser) {
+                        (e.shares || []).forEach(s => {
+                            if (s.member !== currentUser) data.push({ amount: Number(s.amount), from: s.member });
+                        });
                     }
                 });
 
-                if (!response.ok) throw new Error("Failed to fetch payables");
-
-                const data = await response.json();
-
                 const total = data.reduce((sum, item) => sum + Number(item.amount), 0);
-                const details = data.map(item => `₹${item.amount.toLocaleString()} → ${item.from}`).join('<br>');
+                const details = data.length
+                    ? data.map(item => `₹${item.amount.toLocaleString()} → ${item.from}`).join('<br>')
+                    : 'No receivables in this date range.';
 
                 Swal.fire({
-                    title: `Total Payables: ₹${total.toLocaleString()}`,
+                    title: `Total You Receive: ₹${total.toLocaleString()}`,
                     html: `<strong>Breakdown:</strong><br>${details}`,
                     icon: 'info'
                 });
