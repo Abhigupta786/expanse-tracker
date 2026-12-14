@@ -42,7 +42,6 @@ async function fetchMyExpenses() {
 }
 
 function loadExpenses() {
-    debugger;
     let expenseHTML = expenses.map(({ description, amount, payer, share, date, group }) => `
             <div class="col-md-4 mb-4">
                 <div class="rounded-4 recent-expense-card border-0 shadow-sm p-4 h-100" style="background: #f9f9f9; transition: all 0.3s ease;">

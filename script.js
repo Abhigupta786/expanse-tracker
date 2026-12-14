@@ -165,7 +165,6 @@ if (token) {
                 autoApply: true,
                 isInvalidDate: date => date.day() === 0 || indianHolidays.has(date.format('DD/MM/YYYY'))
             }, async (start, end) => {
-                debugger;
                 currentStartDate = start;
                 currentEndDate = end;
                 $('#daterange').val(`${start.format('DD/MM/YYYY')} - ${end.format('DD/MM/YYYY')}`);
