@@ -10,6 +10,7 @@ import { notify } from './core/notify.js';
 import { escapeHtml, setupSuggestionInput } from './core/dom.js';
 import { showLoginModal, initAuthModal } from './components/authModal.js';
 import { initAuthPage } from './pages/authPage.js';
+import { initHomePage } from './pages/homePage.js';
 
 window.__ET__ = {
   API_BASE_URL,
@@ -30,3 +31,4 @@ console.info('[ExpenseTracker] core modules loaded. API:', API_BASE_URL);
 
 // Phase 3: Initialize feature pages
 initAuthPage();
+initHomePage();
