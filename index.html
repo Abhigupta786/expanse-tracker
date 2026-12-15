@@ -184,6 +184,13 @@
             style="max-height: 150px; overflow-y: auto; display: none; z-index: 1000;"></div>
         </div>
 
+        <!-- Group Filter (select, populated from the user's groups) -->
+        <div class="col-md-4">
+          <select class="form-select" id="expenseGroupSelect" aria-label="Filter expenses by group">
+            <option value="All Groups">All Groups</option>
+          </select>
+        </div>
+
       </div>
 
       <!-- Expense Cards Display -->
@@ -455,51 +462,8 @@
     </div>
   </div>
 
-  <script>
-    function showExpenseDetails(expense) {
-      const {
-        title,
-        description,
-        amount,
-        date,
-        paidBy,
-        payer,
-        groupName,
-        group,
-        shares
-      } = expense;
-
-      const groupLabel = group || groupName || 'N/A';
-      const paidLabel = paidBy || payer || 'N/A';
-      const titleLabel = title || description;
-
-      const shareList = Array.isArray(shares)
-        ? shares.map(s => `<li>${s.member} owes ₹${s.amount}</li>`).join('')
-        : `<li>Your share: ₹${shares}</li>`;
-
-      Swal.fire({
-        title: titleLabel,
-        html: `
-            <div class="text-start">
-                <p><strong>Amount:</strong> ₹${amount}</p>
-                <p><strong>Paid By:</strong> ${paidLabel}</p>
-                <p><strong>Group:</strong> ${groupLabel}</p>
-                <p><strong>Date:</strong> ${moment(date).format("DD MMM YYYY")}</p>
-                <p><strong>Shares:</strong></p>
-                <ul>${shareList}</ul>
-            </div>
-        `,
-        confirmButtonText: 'Close',
-        width: 500,
-        showCloseButton: true
-      });
-    }
-  </script>
-  <script src="api.js"></script>
-  <script src="expense.js"></script>
-  <script src="script.js"></script>
-  <!-- Phase 2: Vite module entry (src/core). Legacy scripts above are
-       migrated feature-by-feature into src/ modules in Phase 3. -->
+  <!-- Phase 3.5: legacy classic scripts (api.js, expense.js, script.js)
+       are fully migrated into src/ modules; src/main.js is the entry. -->
   <script type="module" src="/src/main.js"></script>
 
   <!-- Bootstrap Bundle with Popper.js (Required for Toggler) -->

@@ -16,8 +16,9 @@
  * input was part of its un-migrated add-expense duplicate; free-text
  * entry (the enhancement's own fallback) is the supported path here.
  *
- * The floating "+ Expense" button that opens the modal is still wired
- * by legacy api.js; Phase 3.5 (nav/pages) will fold it in.
+ * The floating "+ Expense" button opener (legacy api.js:231) lives
+ * here too, as of Phase 3.5; after a successful create the home and
+ * expenses pages refresh in place instead of reloading the page.
  */
 
 /* global bootstrap */
@@ -26,6 +27,8 @@ import { currentUsername } from '../core/auth.js';
 import { notify } from '../core/notify.js';
 import { createExpense, buildShares, validateCustomSplit } from '../services/expenseService.js';
 import { searchGroupsByName } from '../services/groupService.js';
+import { refreshHomePage } from '../pages/homePage.js';
+import { refreshExpensesPage } from '../pages/expensesPage.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -208,9 +211,9 @@ async function handleSubmit(event) {
     loading.close();
     bootstrap.Modal.getInstance(el('addExpenseModal'))?.hide();
     notify.success('Success', result?.message || 'Expense added successfully!');
-    // Legacy behavior: full reload so home totals/list pick up the new
-    // expense. Refined in Phase 3.5 when home becomes fully modular.
-    window.location.reload();
+    // Refresh the lists in place (legacy used location.reload()).
+    refreshHomePage();
+    refreshExpensesPage();
   } catch (err) {
     loading.close();
     notify.error('Error', err.message || 'Could not add expense.');
@@ -218,8 +221,9 @@ async function handleSubmit(event) {
 }
 
 /**
- * Enhance the add-expense modal. Idempotent — safe to call once from
- * main.js. The floating button opener stays in legacy api.js for now.
+ * Enhance the add-expense modal and wire the floating "+ Expense"
+ * button that opens it (was legacy api.js:231). Idempotent — safe to
+ * call once from main.js.
  */
 export function initExpenseModal() {
   if (initialized) return;
@@ -244,4 +248,9 @@ export function initExpenseModal() {
   modalEl.addEventListener('hidden.bs.modal', resetExpenseModal);
 
   form.addEventListener('submit', handleSubmit);
+
+  // Floating "+ Expense" button (folded in from legacy api.js, Phase 3.5).
+  el('addExpenseBtn')?.addEventListener('click', () => {
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+  });
 }

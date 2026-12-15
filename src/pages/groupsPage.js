@@ -3,8 +3,8 @@
  *
  * Handles: group cards grid, create group, join group, my invitations,
  * group details (member pills, add/remove members, owner invitations).
- * Navigation between sections stays in legacy script.js for now
- * (Phase 3.5); this page only populates #group when it is shown.
+ * Section navigation lives in core/nav.js (Phase 3.5); this page
+ * registers an on-show hook there and refreshes its cards then.
  *
  * Legacy behaviors preserved: debounced user-search autocomplete,
  * SweetAlert confirmations, invitation badge counts.
@@ -19,6 +19,7 @@
 
 import { currentUsername } from '../core/auth.js';
 import { escapeHtml, qsAll } from '../core/dom.js';
+import { onSectionShow } from '../core/nav.js';
 import { notify } from '../core/notify.js';
 import {
   fetchMyGroups,
@@ -599,6 +600,11 @@ function initGroupDetails() {
 /* Entry point                                                         */
 /* ------------------------------------------------------------------ */
 
+/** Reload group cards + invitation badge (e.g. after creating an expense in a new group). */
+export function refreshGroupsPage() {
+  return Promise.all([refreshGroups(), refreshInvitationsBadge()]);
+}
+
 export function initGroupsPage() {
   if (initialized) return;
   initialized = true;
@@ -613,4 +619,7 @@ export function initGroupsPage() {
 
   refreshGroups();
   refreshInvitationsBadge();
+
+  // Freshen the list whenever the Groups section becomes visible.
+  onSectionShow('groups', () => refreshGroupsPage());
 }
