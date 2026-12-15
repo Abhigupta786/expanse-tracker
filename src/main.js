@@ -8,6 +8,8 @@ import { isAuthenticated, isTokenExpired, currentUsername } from './core/auth.js
 import { apiFetch, ApiError } from './core/http.js';
 import { notify } from './core/notify.js';
 import { escapeHtml, setupSuggestionInput } from './core/dom.js';
+import { showLoginModal, initAuthModal } from './components/authModal.js';
+import { initAuthPage } from './pages/authPage.js';
 
 window.__ET__ = {
   API_BASE_URL,
@@ -20,6 +22,11 @@ window.__ET__ = {
   notify,
   escapeHtml,
   setupSuggestionInput,
+  showLoginModal,
+  initAuthModal,
 };
 
 console.info('[ExpenseTracker] core modules loaded. API:', API_BASE_URL);
+
+// Phase 3: Initialize feature pages
+initAuthPage();
