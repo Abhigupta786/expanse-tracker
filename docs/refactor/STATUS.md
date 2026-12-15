@@ -1,6 +1,6 @@
 # UI Modularization — Status & Resume Guide
 
-Last updated: 2026-12-16 · Branch: `refactor/modular-ui` · HEAD: `70d6665` (not pushed yet)
+Last updated: 2026-12-16 · Branch: `refactor/modular-ui` · HEAD: `989f536` (pushed)
 
 ## Decision
 
@@ -24,14 +24,16 @@ codebase. See `BASELINE.md` for the behavior checklist to re-verify each phase.
 Phase 3 (feature migration) is complete — the app is fully ES modules;
 no legacy classic scripts remain.
 
-## Next: Phase 4 — CSS tokens / a11y
+| 4 | `989f536` | CSS tokens (`:root` `--et-*` in style.css), dead/duplicated rules dropped, inline `<style>` + all `style=` attributes → utility classes; a11y (role=button totals + keyboard handlers, focusable expense cards, aria-live regions, focus-visible, reduced-motion); Bootstrap/Icons/SweetAlert2 bundled from npm (bootstrap-icons added). Moment/jQuery/daterangepicker still CDN. Lint clean, build OK |
 
-Move the inline `<style>` block in index.html (info-box/date-box) into
-`style.css` with tokens; add aria-labels/live regions; `loadingModal`
-focus warning noted in BASELINE.md.
+## Next: Phase 5 — dayjs + Flatpickr
 
-Then: Phase 5 dayjs+Flatpickr replacing moment+jQuery+daterangepicker ·
-Phase 6 Vitest + Playwright smoke + CI/Pages.
+Replace moment + jQuery + daterangepicker (CDN globals, the last ones)
+with dayjs + Flatpickr via npm: date-range presets (Today … Lifetime),
+`DD/MM/YYYY` formatting; removes `/* global moment, $ */` from
+homePage/expensesPage/expenseService.
+
+Then: Phase 6 Vitest + Playwright smoke + CI/Pages.
 
 ## Run locally
 
