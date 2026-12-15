@@ -1,6 +1,6 @@
 /**
  * Expense service — consolidated from duplicated code in expense.js and script.js
- * Provides: fetch, map, format, pagination, filtering, totals calculation
+ * Provides: fetch, map, format, pagination, filtering, totals, create
  */
 
 import { apiFetch } from '../core/http.js';
@@ -104,4 +104,64 @@ export function paginateExpenses(expenses, page = 1, perPage = EXPENSES_PER_PAGE
     totalPages,
     totalItems: expenses.length,
   };
+}
+
+/**
+ * Build the API shares array for a split. Returns null for equal split
+ * (backend splits equally). Pure function — mirrors the validation and
+ * rounding-adjustment logic from legacy expense-enhancement.js.
+ *
+ * @param {string} splitMethod - 'equal' | 'amount' | 'percentage'
+ * @param {string[]} members
+ * @param {Object<string, number>} memberAmounts - {member: amount or pct}
+ * @param {number} totalAmount
+ * @returns {Array<{member: string, amount: number}> | null}
+ */
+export function buildShares(splitMethod, members, memberAmounts, totalAmount) {
+  if (splitMethod === 'equal' || !members?.length) return null;
+
+  const shares = members.map((member) => {
+    const raw = parseFloat(memberAmounts[member] || 0);
+    const amount =
+      splitMethod === 'percentage' ? (raw / 100) * totalAmount : raw;
+    return { member, amount: parseFloat(amount.toFixed(2)) };
+  });
+
+  // Absorb rounding drift into the first share (percentages only, as legacy).
+  if (splitMethod === 'percentage') {
+    const total = shares.reduce((sum, s) => sum + s.amount, 0);
+    const diff = parseFloat((totalAmount - total).toFixed(2));
+    if (Math.abs(diff) > 0 && shares.length > 0) {
+      shares[0].amount = parseFloat((shares[0].amount + diff).toFixed(2));
+    }
+  }
+  return shares;
+}
+
+/**
+ * Validate custom split input. Returns an error string or null when valid.
+ */
+export function validateCustomSplit(splitMethod, members, memberAmounts, totalAmount) {
+  if (splitMethod === 'equal') return null;
+  if (!members?.length) return 'Select a group first so members can be loaded for the split.';
+  const values = members.map((m) => parseFloat(memberAmounts[m]));
+  if (values.some((v) => Number.isNaN(v) || v < 0)) {
+    return 'Enter a valid amount for every member.';
+  }
+  const total = values.reduce((a, b) => a + b, 0);
+  if (splitMethod === 'amount' && Math.abs(total - totalAmount) > 0.01) {
+    return 'The sum of member amounts must equal the total expense amount.';
+  }
+  if (splitMethod === 'percentage' && Math.abs(total - 100) > 0.1) {
+    return 'The sum of member percentages must equal 100%.';
+  }
+  return null;
+}
+
+/** POST /api/v1/expenses/ — create an expense. */
+export async function createExpense({ title, amount, groupName, paidBy, shares }) {
+  return apiFetch('/api/v1/expenses/', {
+    method: 'POST',
+    body: { title, amount, groupName, paid_by: paidBy, shares: shares ?? null },
+  });
 }

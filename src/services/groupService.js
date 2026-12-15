@@ -106,3 +106,15 @@ export async function searchUsers(query) {
   const data = await apiFetch(`/api/v1/users/search?q=${encodeURIComponent(query)}`);
   return (data?.data?.users || []).map((u) => u.username).filter(Boolean);
 }
+
+/**
+ * GET /api/v1/groups/search?q= — resolve a group by (partial) name.
+ * Used by the expense modal to load members for a custom split.
+ * Returns normalized groups; empty array on no match / lookup failure.
+ */
+export async function searchGroupsByName(query) {
+  const data = await apiFetch(`/api/v1/groups/search?q=${encodeURIComponent(query)}`);
+  const payload = data?.data ?? data;
+  const list = payload?.groups || (Array.isArray(payload) ? payload : []);
+  return list.map((g, i) => normalizeGroup(g, i));
+}
