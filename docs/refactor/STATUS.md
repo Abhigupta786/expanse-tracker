@@ -1,6 +1,6 @@
 # UI Modularization — Status & Resume Guide
 
-Last updated: 2026-12-14 · Branch: `refactor/modular-ui` · HEAD: `e549542` (pushed)
+Last updated: 2026-12-15 · Branch: `refactor/modular-ui` · HEAD: `7747fdb` (pushed)
 
 ## Decision
 
@@ -15,19 +15,19 @@ codebase. See `BASELINE.md` for the behavior checklist to re-verify each phase.
 |---|---|---|
 | 0+1 | `97fefad` | BASELINE.md checklist; deleted dead `enhanced-frontend.js` + `frontend-config.js` (1,388 lines, never loaded); removed 2× `debugger;` |
 | 2 | `e549542` | Vite scaffold + `src/config.js` + `src/core/{storage,auth,http,notify,dom}.js` + `src/main.js` (`window.__ET__`). Lint clean, build OK |
+| 3.1 | `d3c75a1` | Auth modal: `src/pages/authPage.js` + wired `initAuthPage()` in main.js. Checks token, shows login modal, handles auth flow |
+| 3.2 | `7747fdb` | Home dashboard: `src/services/expenseService.js` (consolidates 5 duplicated functions) + `src/pages/homePage.js`. Deduped `mapExpensesToFormat`, `fetchMyExpenses`, `calcTotals`, `filterExpenses`, `paginateExpenses` |
 
 Legacy classic scripts (`api.js`, `group.js`, `expense.js`, `*-enhancement.js`,
 `script.js`) still run untouched in Phase 2 — Vite warnings about them are expected.
 
-## Next: Phase 3 — migrate features one by one (verify in Chrome, commit each)
+## Next: Phase 3.3+ — remaining feature migrations
 
-1. Auth modal (from `api.js`) → `src/components/authModal.js` + `src/services/authService.js`
-2. Home dashboard (dedupe the 5 functions duplicated in `expense.js`/`script.js`:
-   `fetchMyExpenses`, `loadExpenses`, `loadVerticalExpenses`, `mapExpensesToFormat`,
-   `setupExpenseDateRangePicker`) → `src/pages/homePage.js`
-3. Groups (split 1,078-line `group.js`) → `src/pages/groupsPage.js` + `groupService.js`
-4. Expense modal + custom split (from `expense-enhancement.js`) → `src/components/expenseModal.js`
-5. Expenses page → `src/pages/expensesPage.js`
+1. Groups (split 1,078-line `group.js`) → `src/pages/groupsPage.js` + `src/services/groupService.js`
+   - Consolidate duplicated group CRUD functions
+   - Wire group nav click handler to show/hide #group section
+2. Expense modal (from `expense-enhancement.js`) → `src/components/expenseModal.js` + refine
+3. Expenses page → `src/pages/expensesPage.js`
 
 Then: Phase 4 CSS tokens/a11y · Phase 5 dayjs+Flatpickr replacing
 moment+jQuery+daterangepicker · Phase 6 Vitest + Playwright smoke + CI/Pages.
