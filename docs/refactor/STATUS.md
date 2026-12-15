@@ -1,6 +1,6 @@
 # UI Modularization — Status & Resume Guide
 
-Last updated: 2026-12-15 · Branch: `refactor/modular-ui` · HEAD: `11c4227` (pushed)
+Last updated: 2026-12-16 · Branch: `refactor/modular-ui` · HEAD: `70d6665` (not pushed yet)
 
 ## Decision
 
@@ -19,18 +19,19 @@ codebase. See `BASELINE.md` for the behavior checklist to re-verify each phase.
 | 3.2 | `7747fdb` | Home dashboard: `src/services/expenseService.js` (consolidates 5 duplicated functions) + `src/pages/homePage.js`. Deduped `mapExpensesToFormat`, `fetchMyExpenses`, `calcTotals`, `filterExpenses`, `paginateExpenses` |
 | 3.3 | `c8aef7d` | Groups page (see below) |
 | 3.4 | `11c4227` | Expense modal: `src/components/expenseModal.js` + `createExpense`/`buildShares`/`validateCustomSplit` in expenseService + `searchGroupsByName` in groupService. Replaces `expense-enhancement.js` (tag removed). Split Equally/Custom Amounts/Custom Percentages | Groups page: `src/services/groupService.js` + `src/pages/groupsPage.js` replacing 1,078-line `group.js` + `group-enhancement.js` (script tags removed). Cards, create/join, invitations, details/member management. Also committed previously-untracked `authModal.js`/`authService.js` |
+| 3.5 | `70d6665` | Expenses page (`src/pages/expensesPage.js`) + modular nav (`src/core/nav.js`: section toggling, persisted `activeSection`, greeting/avatar/logout) + shared `pagination.js`/`expenseDetails.js`. Home pager wired, totals breakdown popups migrated, +Expense opener folded into expenseModal with in-place refresh. **All legacy scripts deleted** (api/expense/script/group + enhancements, −3,554 lines); lint clean, build OK |
 
-Legacy classic scripts still loaded: `api.js`, `expense.js`, `script.js` (tags removed for `group.js`, `group-enhancement.js`, `expense-enhancement.js`; files kept on disk as reference). Vite warnings about unbundled legacy scripts are expected.
+Phase 3 (feature migration) is complete — the app is fully ES modules;
+no legacy classic scripts remain.
 
-## Next: Phase 3.5 — expenses page + section navigation (final feature migration)
+## Next: Phase 4 — CSS tokens / a11y
 
-1. Expenses page → `src/pages/expensesPage.js`: migrate vertical list (`script.js` lines 411-540) + date/group filters using expenseService + groupService
-2. Migrate nav `showSection` (`script.js` lines 804-896) into a small `src/core/nav.js` (or page init) — toggles #home/#group/#expense-section, persists `activeSection`, loads preferred section; lazy-refresh groups/expenses on show
-3. Fold floating + Expense button opener (legacy `api.js:231`) into expenseModal init
-4. Then delete legacy files from disk: `group.js`, `group-enhancement.js`, `expense-enhancement.js`, `expense.js`, then `api.js`/`script.js` remnants; remove their script tags
+Move the inline `<style>` block in index.html (info-box/date-box) into
+`style.css` with tokens; add aria-labels/live regions; `loadingModal`
+focus warning noted in BASELINE.md.
 
-Then: Phase 4 CSS tokens/a11y · Phase 5 dayjs+Flatpickr replacing
-moment+jQuery+daterangepicker · Phase 6 Vitest + Playwright smoke + CI/Pages.
+Then: Phase 5 dayjs+Flatpickr replacing moment+jQuery+daterangepicker ·
+Phase 6 Vitest + Playwright smoke + CI/Pages.
 
 ## Run locally
 
