@@ -1,6 +1,6 @@
 # UI Modularization — Status & Resume Guide
 
-Last updated: 2026-12-15 · Branch: `refactor/modular-ui` · HEAD: `7747fdb` (pushed)
+Last updated: 2026-12-15 · Branch: `refactor/modular-ui` · HEAD: `c8aef7d` (pushed)
 
 ## Decision
 
@@ -17,17 +17,16 @@ codebase. See `BASELINE.md` for the behavior checklist to re-verify each phase.
 | 2 | `e549542` | Vite scaffold + `src/config.js` + `src/core/{storage,auth,http,notify,dom}.js` + `src/main.js` (`window.__ET__`). Lint clean, build OK |
 | 3.1 | `d3c75a1` | Auth modal: `src/pages/authPage.js` + wired `initAuthPage()` in main.js. Checks token, shows login modal, handles auth flow |
 | 3.2 | `7747fdb` | Home dashboard: `src/services/expenseService.js` (consolidates 5 duplicated functions) + `src/pages/homePage.js`. Deduped `mapExpensesToFormat`, `fetchMyExpenses`, `calcTotals`, `filterExpenses`, `paginateExpenses` |
+| 3.3 | `c8aef7d` | Groups page: `src/services/groupService.js` + `src/pages/groupsPage.js` replacing 1,078-line `group.js` + `group-enhancement.js` (script tags removed). Cards, create/join, invitations, details/member management. Also committed previously-untracked `authModal.js`/`authService.js` |
 
 Legacy classic scripts (`api.js`, `group.js`, `expense.js`, `*-enhancement.js`,
 `script.js`) still run untouched in Phase 2 — Vite warnings about them are expected.
 
-## Next: Phase 3.3+ — remaining feature migrations
+## Next: Phase 3.4+ — remaining feature migrations
 
-1. Groups (split 1,078-line `group.js`) → `src/pages/groupsPage.js` + `src/services/groupService.js`
-   - Consolidate duplicated group CRUD functions
-   - Wire group nav click handler to show/hide #group section
-2. Expense modal (from `expense-enhancement.js`) → `src/components/expenseModal.js` + refine
-3. Expenses page → `src/pages/expensesPage.js`
+1. Expense modal + custom split (from `expense-enhancement.js`, 434 lines) → `src/components/expenseModal.js`. Note: legacy `group.js` also wired the Add Expense form (lines 1001-1071) — that duplicate was NOT migrated; expense-enhancement is the surviving handler. `currentUser` global comes from `script.js`.
+2. Expenses page → `src/pages/expensesPage.js` (vertical list in `script.js` lines 411-540; nav toggle `showSection` lives in `script.js` lines 804-896 — migrate nav with this step or keep legacy until then)
+3. After 3.4/3.5: delete legacy `group.js`, `group-enhancement.js`, `expense.js` from disk (kept for now as reference; tags already removed for group files)
 
 Then: Phase 4 CSS tokens/a11y · Phase 5 dayjs+Flatpickr replacing
 moment+jQuery+daterangepicker · Phase 6 Vitest + Playwright smoke + CI/Pages.
