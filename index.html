@@ -5,12 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Expense Tracker - Home</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <!-- Phase 4: Bootstrap + Bootstrap Icons + SweetAlert2 are bundled via
+       npm (imported in src/main.js). Moment/jQuery/daterangepicker stay
+       on CDN until Phase 5 replaces them. -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css">
   <script src="https://cdn.jsdelivr.net/npm/moment/min/moment.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.8.0/font/bootstrap-icons.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -45,9 +45,9 @@
         <div class="d-flex align-items-center ms-auto">
           <!-- User Avatar with Letter Annotation and Dropdown -->
           <div class="dropdown" id="profile">
-            <button class="btn btn-secondary rounded-circle d-flex align-items-center justify-content-center"
+            <button class="btn btn-secondary rounded-circle d-flex align-items-center justify-content-center et-avatar-btn"
               type="button" id="userDropdownBtn" data-bs-toggle="dropdown" aria-expanded="false"
-              style="width: 40px; height: 40px;">
+              aria-label="User menu">
               <span id="user-initial" class="text-white fw-bold"></span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdownBtn">
@@ -71,55 +71,7 @@
       <h2 id="greeting">Welcome, <span id="userName"></span>!</h2>
       <p>Select a date range to filter expenses:</p>
 
-      <style>
-        .info-box {
-          padding: 1rem;
-          border: 2px solid #dee2e6;
-          border-radius: 1rem;
-          font-weight: 600;
-          font-size: 1.1rem;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-          background-color: #ffffff;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-        }
-
-        .info-box:hover {
-          background-color: #f8f9fa;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-          transform: scale(1.02);
-          cursor: pointer;
-        }
-
-        .date-box {
-          border: 2px solid #dee2e6;
-          border-radius: 1rem;
-          padding: 0.6rem 1rem;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background-color: #ffffff;
-          transition: box-shadow 0.2s ease;
-        }
-
-        .date-box:hover {
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-        }
-
-        #daterange {
-          background: transparent;
-          border: none;
-          outline: none;
-        }
-
-        .bi {
-          font-size: 1.2rem;
-        }
-      </style>
-
-      <div class="row g-3 date-cont justify-content-center" style="border: none;">
+      <div class="row g-3 date-cont justify-content-center et-date-cont-reset">
         <!-- Date Range Picker -->
         <div class="col-12 col-md-3 text-center">
           <div class="date-box">
@@ -131,21 +83,23 @@
 
         <!-- Total Expense Box -->
         <div class="col-12 col-md-3 text-center">
-          <div id="totalExpenseBox" class="info-box text-dark bg-light">
+          <div id="totalExpenseBox" class="info-box text-dark bg-light" aria-live="polite">
             💸 Total Expense
           </div>
         </div>
 
         <!-- Total Lent Box -->
         <div class="col-12 col-md-3 text-center">
-          <div id="totalshareBox" class="info-box text-primary bg-light">
+          <div id="totalshareBox" class="info-box text-primary bg-light" role="button" tabindex="0"
+            aria-label="Total Payables — activate for per-person breakdown" aria-live="polite">
             💸 Total Lent
           </div>
         </div>
 
         <!-- You Receive Box -->
         <div class="col-12 col-md-3 text-center">
-          <div id="totalreceiveBox" class="info-box text-success bg-light">
+          <div id="totalreceiveBox" class="info-box text-success bg-light" role="button" tabindex="0"
+            aria-label="Total You Receive — activate for per-person breakdown" aria-live="polite">
             💰 You Receive
           </div>
         </div>
@@ -155,7 +109,7 @@
 
     <div class="container mt-4">
       <h4 class="mb-4">Recent Expenses</h4>
-      <div id="expenses-container" class="row g-4">
+      <div id="expenses-container" class="row g-4" aria-live="polite">
         <!-- Expenses will be added dynamically here -->
       </div>
       <nav id="expensesPager" class="mt-3" aria-label="Pager for expenses"></nav>
@@ -180,8 +134,7 @@
         <!-- Group Filter -->
         <div class="col-md-4 position-relative">
           <input type="text" class="form-control" id="groupFilterInput" placeholder="Select group" autocomplete="off">
-          <div id="groupSuggestionBoxfilter" class="list-group position-absolute w-100 mt-1 shadow bg-white"
-            style="max-height: 150px; overflow-y: auto; display: none; z-index: 1000;"></div>
+          <div id="groupSuggestionBoxfilter" class="list-group position-absolute w-100 mt-1 shadow bg-white et-suggestion-box et-suggestion-box-sm et-suggestion-box-plain"></div>
         </div>
 
         <!-- Group Filter (select, populated from the user's groups) -->
@@ -194,7 +147,7 @@
       </div>
 
       <!-- Expense Cards Display -->
-      <div id="vertical-expenses" class="row">
+      <div id="vertical-expenses" class="row" aria-live="polite">
         <!-- Expense cards will be injected here -->
       </div>
       <nav id="expensePagination" class="mt-3" aria-label="Expense pagination"></nav>
@@ -300,10 +253,10 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content bg-transparent border-0 shadow-none">
         <div class="modal-body d-flex flex-column align-items-center justify-content-center text-center">
-          <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem;">
+          <div class="spinner-border text-primary et-spinner-lg" role="status" aria-label="Loading">
             <span class="visually-hidden">Loading...</span>
           </div>
-          <p id="loadingMessage" class="mt-3 mb-0 text-white fs-5">Authenticating...</p>
+          <p id="loadingMessage" class="mt-3 mb-0 text-white fs-5" role="status" aria-live="polite">Authenticating...</p>
         </div>
       </div>
     </div>
@@ -312,9 +265,9 @@
 
 
   <button
-    class="btn btn-success position-fixed bottom-0 end-0 m-4 rounded-pill shadow d-flex align-items-center gap-2 px-3 py-2"
-    id="addExpenseBtn" style="z-index: 1050;">
-    <i class="bi bi-plus-lg fs-5"></i> Expense
+    class="btn btn-success position-fixed bottom-0 end-0 m-4 rounded-pill shadow d-flex align-items-center gap-2 px-3 py-2 et-fab"
+    id="addExpenseBtn" aria-label="Add expense">
+    <i class="bi bi-plus-lg fs-5" aria-hidden="true"></i> Expense
   </button>
   <!-- Add Expense Modal -->
   <div class="modal fade" id="addExpenseModal" tabindex="-1" aria-labelledby="addExpenseModalLabel" aria-hidden="true">
@@ -343,8 +296,7 @@
               <label for="expenseGroupInput" class="form-label">Group</label>
               <input type="text" class="form-control" id="expenseGroupInput" placeholder="Type group name..." required
                 autocomplete="off">
-              <div id="groupSuggestionBox" class="list-group position-absolute w-100"
-                style="top: 100%; z-index: 1050; display: none; background: white; border: 1px solid #ccc; max-height: 200px; overflow-y: auto;">
+              <div id="groupSuggestionBox" class="list-group position-absolute w-100 et-suggestion-box">
               </div>
 
             </div>
@@ -370,8 +322,7 @@
             <div class="mb-3">
               <label for="groupInput" class="form-label">Group Name</label>
               <input type="text" class="form-control" id="groupInput" autocomplete="off" placeholder="Type group name">
-              <div id="groupSuggestionBox2" class="border rounded mt-1 bg-white shadow-sm"
-                style="display: none; max-height: 150px; overflow-y: auto;"></div>
+              <div id="groupSuggestionBox2" class="border rounded mt-1 bg-white shadow-sm et-suggestion-box et-suggestion-box-sm et-suggestion-box-plain"></div>
             </div>
 
           </div>
@@ -406,8 +357,7 @@
                   <input type="text" class="form-control me-2" id="memberInput" placeholder="Enter member name"
                     autocomplete="off">
                   <button type="button" class="btn btn-outline-secondary" id="addMemberBtn">Add</button>
-                  <div id="suggestionBox" class="list-group position-absolute w-100"
-                    style="top: 100%; z-index: 1050; display: none;"></div>
+                  <div id="suggestionBox" class="list-group position-absolute w-100 et-suggestion-box et-suggestion-box-sm et-suggestion-box-plain"></div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mb-2" id="memberIcons"></div>
                 <input type="hidden" id="memberList" name="memberList" autocomplete="off">
@@ -448,8 +398,7 @@
                 <button type="button" class="btn btn-outline-secondary" id="addMemberBtn2">Add</button>
               </div>
 
-              <div id="memberSuggestionBox" class="list-group position-absolute w-100"
-                style="top: 100%; z-index: 1050; display: none; background-color: #fff; border: 1px solid #ccc;">
+              <div id="memberSuggestionBox" class="list-group position-absolute w-100 et-suggestion-box et-suggestion-box-plain">
               </div>
             </div>
           </div>
@@ -462,12 +411,9 @@
     </div>
   </div>
 
-  <!-- Phase 3.5: legacy classic scripts (api.js, expense.js, script.js)
-       are fully migrated into src/ modules; src/main.js is the entry. -->
+  <!-- Phase 4: Bootstrap JS is bundled via npm (main.js imports
+       bootstrap.bundle). Moment/jQuery/daterangepicker remain CDN. -->
   <script type="module" src="/src/main.js"></script>
-
-  <!-- Bootstrap Bundle with Popper.js (Required for Toggler) -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 
 </html>

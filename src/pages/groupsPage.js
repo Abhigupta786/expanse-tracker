@@ -172,17 +172,17 @@ function renderGroupCards() {
 
     const showPending = group.owner === me && group.pendingInvitations > 0;
     const badge = showPending
-      ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.7rem; transform: translate(-50%, 50%);">${group.pendingInvitations}</span>`
+      ? `<span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger et-badge-pending" aria-label="${group.pendingInvitations} pending invitations">${group.pendingInvitations}</span>`
       : '';
     const envelope = showPending
-      ? '<i class="bi bi-envelope position-absolute top-0 start-0 translate-middle" style="font-size: 1.2rem; color: #dc3545; transform: translate(50%, -50%);"></i>'
+      ? '<i class="bi bi-envelope position-absolute top-0 start-0 translate-middle et-envelope-pending" aria-hidden="true"></i>'
       : '';
 
     // Group name/members are user-controlled: escape before innerHTML.
     card.innerHTML = `
       <div class="group-card ${group.cardClass} position-relative p-3">
         <div class="icon-container position-relative">
-          <i class="${group.icon}" style="font-size: 4rem;color:black;"></i>
+          <i class="${group.icon} et-group-icon" aria-hidden="true"></i>
           ${badge}
           ${envelope}
         </div>

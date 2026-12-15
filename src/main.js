@@ -1,6 +1,13 @@
 // Module entry point (migrated in Phase 3.5 — legacy classic scripts
 // api.js / expense.js / script.js are no longer loaded).
 //
+// Phase 4: Bootstrap CSS/JS + Bootstrap Icons load from npm here
+// (replacing the CDN tags). The bundle sets window.bootstrap, which
+// the modal/tooltip/collapse code uses via the /* global bootstrap */.
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap-icons/font/bootstrap-icons.css';
+import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+//
 // All feature pages are ES modules; initialization order matters:
 // pages register their section-show hooks with nav before the saved
 // section is shown, so the first visible page loads its data.

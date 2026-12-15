@@ -73,8 +73,7 @@ function renderHomeExpenses() {
       .map(
         (exp) => `
         <div class="col-md-4 mb-4">
-          <div class="rounded-4 recent-expense-card border-0 shadow-sm p-4 h-100"
-               style="background:#f9f9f9;transition:all 0.3s ease;">
+          <div class="rounded-4 recent-expense-card border-0 shadow-sm p-4 h-100" tabindex="0">
             <div class="d-flex justify-content-between align-items-start mb-2">
               <h5 class="fw-bold mb-1">₹${escapeHtml(exp.amount)}</h5>
               <small class="text-muted">${escapeHtml(
@@ -159,14 +158,26 @@ function wireTotalsBreakdowns() {
   if (breakdownsWired) return;
   breakdownsWired = true;
 
-  el('totalshareBox')?.addEventListener('click', () => {
-    const { title, html } = buildBreakdown('payables');
-    notify.info(title, html);
-  });
-  el('totalreceiveBox')?.addEventListener('click', () => {
-    const { title, html } = buildBreakdown('receivables');
-    notify.info(title, html);
-  });
+  // Boxes are role="button" tabindex="0" in index.html (Phase 4 a11y):
+  // Enter/Space must trigger the same breakdown popup as a click.
+  const wire = (id, kind) => {
+    const box = el(id);
+    if (!box) return;
+    const show = () => {
+      const { title, html } = buildBreakdown(kind);
+      notify.info(title, html);
+    };
+    box.addEventListener('click', show);
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        show();
+      }
+    });
+  };
+
+  wire('totalshareBox', 'payables');
+  wire('totalreceiveBox', 'receivables');
 }
 
 function setupDateRangePicker() {

@@ -79,18 +79,20 @@ function renderExpenses() {
         (exp) => `
         <div class="col-12">
           <div class="expense-list-card p-4 mb-4 shadow-sm border rounded bg-light"
-               style="cursor:pointer;" title="Double-click for details">
+               tabindex="0" role="button"
+               aria-label="Expense: ${escapeHtml(exp.description || exp.title || 'Untitled')}. Activate for details."
+               title="Double-click for details">
             <div class="d-flex justify-content-between align-items-start mb-3">
               <h5 class="mb-0 text-primary">₹${escapeHtml(exp.amount)}</h5>
               <div class="text-muted small fw-medium">${escapeHtml(
                 exp.date ? moment(exp.date).format('DD MMM YYYY') : 'N/A'
               )}</div>
             </div>
-            <div class="flex-grow-1 text-muted" style="font-size:.95rem;">
+            <div class="flex-grow-1 text-muted et-expense-desc">
               ${escapeHtml(exp.description || exp.title)}
             </div>
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-              <div class="d-flex flex-column small fw-medium text-dark" style="min-width:120px;">
+              <div class="d-flex flex-column small fw-medium text-dark et-expense-meta">
                 <div><strong>Paid by:</strong> ${escapeHtml(exp.paidBy || exp.payer || 'N/A')}</div>
                 <div><strong>Your Share:</strong> ₹${escapeHtml(exp.share ?? 'N/A')}</div>
                 <div><strong>Group:</strong> ${escapeHtml(exp.groupName || exp.group || 'N/A')}</div>
@@ -103,8 +105,15 @@ function renderExpenses() {
 
     // Double-click opens details (legacy ondblclick inline handler);
     // attach to the mapped expense objects, not serialized JSON.
+    // Keyboard: Enter/Space on the focused card does the same (Phase 4 a11y).
     [...grid.querySelectorAll('.expense-list-card')].forEach((card, i) => {
       card.addEventListener('dblclick', () => showExpenseDetails(items[i]));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          showExpenseDetails(items[i]);
+        }
+      });
     });
   }
 

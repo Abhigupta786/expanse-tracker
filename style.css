@@ -1,303 +1,409 @@
+/*
+ * Expense Tracker — global styles (Phase 4: CSS tokens + a11y).
+ *
+ * Legacy stylesheet consolidated: duplicate .expense-card blocks merged,
+ * dead selectors dropped (.expense-amount/-description/-payer/-share,
+ * .daterange-*, .horizontal-scroll-container, .card-title/.card-text,
+ * .scrollable-select, commented-out rules), and the inline <style>
+ * block from index.html (.info-box/.date-box/#daterange/.bi) folded in.
+ * All colours/radii/shadows live in :root tokens; component rules below
+ * reference vars() only. Visual output is unchanged from legacy.
+ *
+ * Bootstrap is imported by src/main.js (npm), so this file contains
+ * only app-specific rules now.
+ */
+
+:root {
+  /* Colours */
+  --et-surface: #f9f9f9;
+  --et-surface-hover: #f8f9fa;
+  --et-card-border: #ddd;
+  --et-box-border: #dee2e6;
+  --et-control-border: #ccc;
+  --et-text: #333;
+  --et-text-muted: #666;
+  --et-dark: #343a40;
+  --et-accent: #007bff;
+  --et-accent-dark: #0056b3;
+  --et-danger: #dc3545;
+  --et-input-border: #dadcdf;
+  --et-white: #fff;
+  --et-black: #000;
+
+  /* Shape & elevation */
+  --et-radius-card: 10px;
+  --et-radius-box: 1rem;
+  --et-radius-wide: 20px;
+  --et-radius-pill: 25px;
+  --et-shadow-card: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --et-shadow-card-hover: 0 6px 12px rgba(0, 0, 0, 0.2);
+  --et-shadow-box-hover: 0 4px 12px rgba(0, 0, 0, 0.12);
+  --et-shadow-list-hover: 0 4px 14px rgba(0, 0, 0, 0.1);
+  --et-shadow-soft: 0px 2px 5px rgba(0, 0, 0, 0.1);
+
+  /* Motion */
+  --et-transition: transform 0.2s ease-in-out;
+  --et-transition-shadow: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
 body {
-    padding-bottom: 60px;
+  padding-bottom: 60px;
 }
-.text-center{
-    text-align: start !important;
+
+/* Legacy quirk kept: headings/containers align left despite the
+ * Bootstrap text-center class used in markup. */
+.text-center {
+  text-align: start !important;
 }
+
 .footer {
-    position: fixed;
-    bottom: 0;
-    width: 100%;
-    background-color: #343a40;
-    color: white;
-    padding: 15px 0;
-}
-.scrollable-select {
-    max-height: 200px; /* Adjust as needed */
-    overflow-y: auto;
-  }
-.expense-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #f8f9fa;
-    border-radius: 8px;
-    padding: 10px;
-    margin-bottom: 10px;
-    box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.1);
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background-color: var(--et-dark);
+  color: var(--et-white);
+  padding: 15px 0;
 }
 
-.expense-description {
-    font-weight: bold;
-    flex: 2;
+/* ------------------------------------------------------------------ */
+/* Navbar                                                              */
+/* ------------------------------------------------------------------ */
+
+.nav-item:hover {
+  background-color: var(--et-dark);
 }
 
-.expense-amount {
-    flex: 1;
-    text-align: center;
-}
-
-.expense-payer {
-    flex: 1;
-    text-align: center;
-    font-style: italic;
-}
-
-.expense-share {
-    flex: 1;
-    text-align: right;
-    color: #007bff;
-}
-/* Add additional custom styling if needed, for example: */
-.card {
-    border-radius: 8px;
-}
-
-.card-title {
-    font-weight: bold;
-}
-
-.card-text {
-    font-size: 14px;
-}
-
-.date-cont{
-    width: 100%;
-    
-    margin: auto;
-    border: 1px solid gray;
-    border-radius: 20px;
-    padding: 7px;
-}
-.nav-item:hover{
-    background-color: #343a40;
-} 
 .nav-item:hover .nav-link {
-    color: white;
+  color: var(--et-white);
 }
+
+@media (max-width: 767px) {
+  .navbar-collapse {
+    background-color: var(--et-surface-hover);
+    transition: left 0.3s ease-in-out;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+  }
+
+  #profile {
+    display: none !important;
+  }
+
+  #logout {
+    display: block !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Home: totals boxes + date picker                                    */
+/* (moved from the inline <style> block in index.html)                 */
+/* ------------------------------------------------------------------ */
+
+.info-box {
+  padding: 1rem;
+  border: 2px solid var(--et-box-border);
+  border-radius: var(--et-radius-box);
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  background-color: var(--et-white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.info-box:hover {
+  background-color: var(--et-surface-hover);
+  box-shadow: var(--et-shadow-box-hover);
+  transform: scale(1.02);
+  cursor: pointer;
+}
+
+.date-box {
+  border: 2px solid var(--et-box-border);
+  border-radius: var(--et-radius-box);
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--et-white);
+  transition: box-shadow 0.2s ease;
+}
+
+.date-box:hover {
+  box-shadow: var(--et-shadow-box-hover);
+}
+
+#daterange {
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.date-cont {
+  width: 100%;
+  margin: auto;
+  border: 1px solid gray;
+  border-radius: var(--et-radius-wide);
+  padding: 7px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Cards                                                               */
+/* ------------------------------------------------------------------ */
+
+.recent-expense-card {
+  border: 1px solid var(--et-card-border) !important;
+  border-radius: var(--et-radius-card) !important;
+  padding: 20px !important;
+  background-color: var(--et-surface) !important;
+  transition: transform 0.2s ease-in-out !important;
+  box-shadow: var(--et-shadow-card) !important;
+}
+
+.recent-expense-card:hover {
+  transform: translateY(-10px) !important;
+  box-shadow: var(--et-shadow-card-hover) !important;
+}
+
+.group-card {
+  border: 1px solid var(--et-card-border);
+  border-radius: var(--et-radius-card);
+  padding: 20px;
+  background-color: var(--et-surface);
+  text-align: center;
+  transition: var(--et-transition);
+  box-shadow: var(--et-shadow-card);
+}
+
+.group-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--et-shadow-card-hover);
+}
+
+.group-card h5 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: var(--et-text);
+}
+
+.group-card p {
+  font-size: 1rem;
+  color: var(--et-text-muted);
+}
+
+.group-card .icon-container {
+  font-size: 3rem;
+  color: var(--et-accent);
+  margin-bottom: 5px;
+}
+
+/* All legacy .card-* variants rendered the same surface colour;
+ * collapsed to one rule (classes still emitted by groupService). */
+.card-family,
+.card-friends,
+.card-work,
+.card-gym,
+.card-travel,
+.card-project {
+  background-color: var(--et-surface);
+}
+
+.expense-list-card {
+  background-color: var(--et-surface);
+  transition: var(--et-transition-shadow);
+}
+
+.expense-list-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--et-shadow-list-hover);
+}
+
+/* Legacy .expense-card (unused by current markup, kept for parity
+ * with the pre-refactor stylesheet's final cascade). */
+.expense-card {
+  border: 1px solid var(--et-card-border);
+  border-radius: var(--et-radius-card);
+  padding: 20px;
+  background-color: var(--et-surface);
+  text-align: center;
+  transition: var(--et-transition);
+  box-shadow: var(--et-shadow-card);
+}
+
+.expense-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--et-shadow-card-hover);
+}
+
+.expense-card h5 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: var(--et-text);
+}
+
+.expense-card p {
+  font-size: 1rem;
+  color: var(--et-text-muted);
+}
+
+.expense-card .btn {
+  margin-top: 15px;
+  padding: 10px 20px;
+  border-radius: var(--et-radius-pill);
+  font-weight: bold;
+  background-color: var(--et-accent);
+  color: var(--et-white);
+}
+
+.expense-card .btn:hover {
+  background-color: var(--et-accent-dark);
+}
+
+.expense-card .icon-container {
+  font-size: 3rem;
+  color: var(--et-accent);
+  margin-bottom: 15px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Daterangepicker (plugin markup; replaced wholesale in Phase 5)      */
+/* ------------------------------------------------------------------ */
+
 .daterangepicker {
-    color: black !important;
+  color: var(--et-black) !important;
 }
 
 .daterangepicker td.available {
-    color: black !important;
+  color: var(--et-black) !important;
 }
 
 .daterangepicker .ranges li,
 .daterangepicker .calendar td,
 .daterangepicker .calendar th {
-    color: black !important;
+  color: var(--et-black) !important;
 }
-
-.daterange-container {
-    display: flex;
-    justify-content: space-between;
-    width: 16rem;
-    border: 1px solid #dadcdf;
-    border-radius: 4px;
-    padding: 3px;
-}
-
-.daterange-input-wrapper {
-    position: relative;
-    width: 100%;
-}
-
-.daterange-input {
-    width: 100%;
-    padding-right: 30px;
-    border: none;
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition: border-color 0.3s;
-}
-
-.daterange-input:focus {
-    border-color: #007bff;
-    outline: none;
-}
-
-.calendar-icon {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 16px;
-    cursor: pointer;
-}
-
 
 .daterangepicker .calendar-table {
-    width: auto !important;
+  width: auto !important;
 }
 
 .daterangepicker .btn {
-    font-size: 12px;
+  font-size: 12px;
 }
 
-.recent-expense-card{
-    border: 1px solid #ddd !important;
-    border-radius: 10px !important;
-    padding: 20px !important;
-    background-color: #f9f9f9 !important;
-    transition: transform 0.2s ease-in-out !important;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
-}
-.recent-expense-card:hover {
-    transform: translateY(-10px) !important;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2) !important;
-}
-.group-card {
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    padding: 20px;
-    background-color: #f9f9f9;
-    text-align: center;
-    transition: transform 0.2s ease-in-out;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
+/* ------------------------------------------------------------------ */
+/* Modals & misc                                                       */
+/* ------------------------------------------------------------------ */
 
-.group-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
-}
-
-.group-card h5 {
-    font-size: 1.25rem;
-    font-weight: bold;
-    color: #333;
-}
-
-.group-card p {
-    font-size: 1rem;
-    color: #666;
-}
 .modal-backdrop.show {
-    background-color: rgba(0, 0, 0, 0.6);
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.bi {
+  font-size: 1.2rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilities (replace former inline style="" attributes)               */
+/* ------------------------------------------------------------------ */
+
+.et-avatar-btn {
+  width: 40px;
+  height: 40px;
+}
+
+.et-date-cont-reset {
+  border: none;
+}
+
+.et-spinner-lg {
+  width: 4rem;
+  height: 4rem;
+}
+
+.et-fab {
+  z-index: 1050;
+}
+
+.et-suggestion-box {
+  top: 100%;
+  z-index: 1000;
+  display: none;
+  background: var(--et-white);
+  border: 1px solid var(--et-control-border);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.et-suggestion-box-sm {
+  max-height: 150px;
+}
+
+.et-suggestion-box-plain {
+  border: none;
+  background: transparent;
+}
+
+.et-badge-pending {
+  font-size: 0.7rem;
+  transform: translate(-50%, 50%);
+}
+
+.et-envelope-pending {
+  font-size: 1.2rem;
+  color: var(--et-danger);
+  transform: translate(50%, -50%);
+}
+
+.et-group-icon {
+  font-size: 4rem;
+  color: var(--et-black);
+}
+
+.et-expense-desc {
+  font-size: 0.95rem;
+}
+
+.et-expense-meta {
+  min-width: 120px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Accessibility                                                       */
+/* ------------------------------------------------------------------ */
+
+/* Hover-lifted cards / clickable totals must also respond to keyboard. */
+.recent-expense-card:focus-visible,
+.group-card:focus-visible,
+.expense-list-card:focus-visible,
+.info-box:focus-visible {
+  outline: 2px solid var(--et-accent);
+  outline-offset: 2px;
+}
+
+/* Visible focus for the totals boxes (click handlers act as buttons). */
+.info-box:focus-visible {
+  box-shadow: var(--et-shadow-box-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-expense-card,
+  .group-card,
+  .expense-list-card,
+  .info-box,
+  .date-box {
+    transition: none;
   }
-  
-/* .group-card .btn {
-    margin-top: 15px;
-    padding: 10px 20px;
-    border-radius: 25px;
-    font-weight: bold;
-    background-color: #007bff;
-    color: white;
-} */
 
-/* .group-card .btn:hover {
-    background-color: #0056b3;
-} */
-
-.group-card .icon-container {
-    font-size: 3rem;
-    color: #007bff;
-    margin-bottom: 5px;
-}
-
-/* Card background colors */
-.card-family {
-    background-color: #f9f9f9;
-}
-.card-friends {
-    background-color: #f9f9f9;
-}
-.card-work {
-    background-color: #f9f9f9;
-}
-.card-gym {
-    background-color: #f9f9f9;
-}
-.card-travel {
-    background-color: #f9f9f9;
-}
-.card-project {
-    background-color: #f9f9f9;
-}
-
- 
-/* Custom style for the collapsed menu on mobile screens */
-@media (max-width: 767px) {
-    .navbar-collapse {
-        background-color: #f8f9fa;
-        transition: left 0.3s ease-in-out;
-        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
-    }
-    #profile {
-        display: none !important;
-    }
-
-    #logout {
-        display: block !important;
-    }
-     
-}
-
-.expense-card {
-    border: 1px solid #ddd;
-    border-radius: 10px;
-    padding: 20px;
-    background-color: #f9f9f9;
-    text-align: center;
-    transition: transform 0.2s ease-in-out;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-
-.expense-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
-}
-
-.expense-card h5 {
-    font-size: 1.25rem;
-    font-weight: bold;
-    color: #333;
-}
-
-.expense-card p {
-    font-size: 1rem;
-    color: #666;
-}
-
-.expense-card .btn {
-    margin-top: 15px;
-    padding: 10px 20px;
-    border-radius: 25px;
-    font-weight: bold;
-    background-color: #007bff;
-    color: white;
-}
-
-.expense-card .btn:hover {
-    background-color: #0056b3;
-}
-
-.expense-card .icon-container {
-    font-size: 3rem;
-    color: #007bff;
-    margin-bottom: 15px;
-}
-
-  .horizontal-scroll-container .expense-card {
-    min-width: 300px;
-    flex: 0 0 auto;
-    border-radius: 8px;
+  .recent-expense-card:hover,
+  .group-card:hover,
+  .expense-list-card:hover,
+  .info-box:hover {
+    transform: none;
   }
-.expense-card {
-  border-radius: 10px;
 }
-.expense-list-card {
-    background-color: #f9f9f9;
-     
-  }
-  
-   
-  .expense-list-card {
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.expense-list-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-}
-  
